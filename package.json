@@ -3,7 +3,7 @@
   "displayName": "CodeShot Studio",
   "description": "Turn selected code and its terminal output into a polished PNG, with private paths hidden.",
   "version": "1.3.0",
-  "publisher": "abdullah",
+  "publisher": "abdullah-ahmed",
   "license": "MIT",
   "engines": {
     "vscode": "^1.93.0"
