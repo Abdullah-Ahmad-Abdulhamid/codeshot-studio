@@ -1,0 +1,13 @@
+.vscode/**
+src/**
+test/**
+tsconfig.json
+**/*.map
+.gitignore
+.vscode-test/**
+.github/**
+**/.DS_Store
+**/*.log
+.env*
+coverage/**
+**/*.zip

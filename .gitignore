@@ -1,0 +1,14 @@
+node_modules
+out
+*.vsix
+
+# OS, editor and local files
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+coverage/
+.vscode-test/
+__pycache__/
+*.zip

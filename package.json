@@ -1,0 +1,128 @@
+{
+  "name": "codeshot-studio",
+  "displayName": "CodeShot Studio",
+  "description": "Turn selected code and its terminal output into a polished PNG, with private paths hidden.",
+  "version": "1.3.0",
+  "publisher": "abdullah",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "codeshot.capture",
+        "title": "CodeShot: Capture 📸",
+        "icon": "$(device-camera)"
+      },
+      {
+        "command": "codeshot.runSelection",
+        "title": "CodeShot: Run Selection & Capture",
+        "icon": "$(play)"
+      },
+      {
+        "command": "codeshot.run",
+        "title": "CodeShot: Run Command & Capture"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "codeshot.capture",
+          "when": "editorHasSelection",
+          "group": "9_cutcopypaste@9"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "codeshot.capture",
+          "when": "editorHasSelection",
+          "group": "navigation@9"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CodeShot Studio",
+      "properties": {
+        "codeshot.interpreters": {
+          "type": "object",
+          "default": {},
+          "scope": "machine",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "markdownDescription": "Executables used by **Selection Only and Run With Context**, for example `{ \"python\": \"C:\\\\venv\\\\Scripts\\\\python.exe\" }`. Keys: python, javascript, shellscript, powershell, ruby."
+        },
+        "codeshot.runTimeoutSeconds": {
+          "type": "number",
+          "default": 120,
+          "minimum": 1,
+          "maximum": 600,
+          "description": "Stop a run after this many seconds, not counting time spent waiting for input (Python)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "test": "npm run compile && node test/run.js",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package",
+    "test:data": "npm run compile && node test/run.js data"
+  },
+  "dependencies": {
+    "shiki": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.93.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.6.0"
+  },
+  "icon": "media/icon.png",
+  "keywords": [
+    "screenshot",
+    "code screenshot",
+    "terminal screenshot",
+    "code snippet",
+    "terminal",
+    "share code",
+    "png",
+    "python",
+    "teaching"
+  ],
+  "galleryBanner": {
+    "color": "#0b1220",
+    "theme": "dark"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Running code and commands is disabled in Restricted Mode.",
+      "restrictedConfigurations": [
+        "codeshot.interpreters"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "author": {
+    "name": "Abdullah Ahmed Abdulhamid"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Abdullah-Ahmad-Abdulhamid/codeshot-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Abdullah-Ahmad-Abdulhamid/codeshot-studio/issues"
+  },
+  "homepage": "https://github.com/Abdullah-Ahmad-Abdulhamid/codeshot-studio#readme"
+}
