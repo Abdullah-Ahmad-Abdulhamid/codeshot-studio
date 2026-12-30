@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1
+- The minimum VS Code version is now 1.99: on 1.93 and 1.94, VS Code often delivered no terminal output to extensions.
+- Fixed: a dynamic import that VS Code 1.93 rejected, which stopped the preview from opening. The extension is now one bundled file.
+- Fixed: parts of user names with spaces, and `file://` home paths, could remain visible in output.
+- Fixed: closing the preview while a run was starting raised an error and could leave the program running.
+- Restricted Mode no longer offers "Run a command".
+- A notice appears when several selections exist and only the first is captured.
+- Much smaller package.
+
 ## 1.3.0
 - Code Only, Terminal Only and Code + Terminal capture modes.
 - Terminal capture without a code selection (Command Palette).

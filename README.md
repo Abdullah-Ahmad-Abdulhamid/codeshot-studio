@@ -54,6 +54,8 @@ For terminal output alone, run **CodeShot: Capture 📸** from the Command Palet
 - PowerShell: `Read-Host` shows the typed text twice, and error line numbers count from the selection, not the file.
 - C++, C#, Dart, TypeScript and other languages can be highlighted but not run. Use terminal or manual output.
 - Python virtual environments are not detected. Set `codeshot.interpreters`.
+- Multiple cursors: only the first selection is captured.
+- Email addresses, tokens, keys and machine names of three characters or fewer are not masked.
 - Terminal capture needs VS Code Shell Integration (not available in `cmd.exe`).
 - Program ANSI colors are not kept. Images hold at most 150 lines of code and 150 of output.
 - Path detection is pattern-based and source code is never masked. **Check every image before sharing.**
@@ -62,22 +64,24 @@ For terminal output alone, run **CodeShot: Capture 📸** from the Command Palet
 **Tested platforms:** Linux with VSCodium. Windows and macOS have not been verified.
 
 ## Install
-Requires VS Code 1.93 or later. Build the package (below), then:
+Requires VS Code 1.99 or later. Earlier versions often delivered no terminal output to extensions.
 
-    code --install-extension codeshot-studio-1.3.0.vsix --force
+    code --install-extension abdullah-ahmed.codeshot-studio-abdullah
+
+Or search for **CodeShot Studio** in the Extensions view.
 
 ## Development
 Requires Node.js 20 or later.
 
     npm ci
-    npm test              # compile and run core tests
+    npm test              # compile, bundle and run core tests
     npm run test:data     # optional: pandas, NumPy and scikit-learn
     npm run package       # build the .vsix
 
 Core tests skip, with a reason, when Python, Bash or PowerShell is not installed. Press **F5** in VS Code to start an Extension Development Host.
 
 ## Built with
-TypeScript, JavaScript, HTML, CSS, the VS Code Extension API, Canvas 2D and Node.js. Shiki is the only runtime dependency.
+TypeScript, JavaScript, HTML, CSS, the VS Code Extension API, Canvas 2D and Node.js. Shiki is the only runtime dependency; it is bundled into one file with esbuild.
 
 | Path | Contents |
 |---|---|

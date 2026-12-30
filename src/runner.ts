@@ -154,7 +154,7 @@ export function startRun(request: RunRequest, options: RunOptions): Session {
   try {
     child = spawn(plan.command, plan.args, {
       cwd: options.cwd, detached: posix, windowsHide: true,
-      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', NO_COLOR: '1' },
+      env: { ...process.env, FORCE_COLOR: undefined, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', NO_COLOR: '1' },
     });
   } catch (error) { cleanup(); throw error; }
 

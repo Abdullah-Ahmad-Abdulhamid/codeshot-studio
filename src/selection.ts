@@ -18,6 +18,8 @@ export async function captureSelection(): Promise<Snippet | undefined> {
     return;
   }
   const { document, selection } = editor;
+  const others = editor.selections?.filter(s => !s.isEmpty).length ?? 1;
+  if (others > 1) vscode.window.showInformationMessage(`CodeShot: captured only the first of ${others} selections.`);
   let code = document.getText(selection);
   // Keep the first line's indentation when the selection starts just after it.
   const before = document.lineAt(selection.start.line).text.slice(0, selection.start.character);

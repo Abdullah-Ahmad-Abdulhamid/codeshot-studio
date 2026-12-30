@@ -7,6 +7,10 @@ import { highlight } from './highlight';
 import { savePng } from './exportPng';
 import { webviewHtml } from './webviewHtml';
 
+/** Running programs, so that they stop when the extension is deactivated. */
+const running = new Set<Session>();
+export const stopAll = () => running.forEach(s => s.cancel());
+
 export interface Output {
   command: string; output: string; exitCode?: number; note: string;
   source: 'selection' | 'context' | 'cell' | 'full' | 'manual';
@@ -33,8 +37,9 @@ export async function openPreview(context: vscode.ExtensionContext, snippet: Sni
   const privateNames = [userInfo().username, hostname()];
 
   let session: Session | undefined, busy = false;
-  panel.onDidDispose(() => session?.cancel()); // never leave a process behind
-  context.subscriptions.push({ dispose: () => session?.cancel() });
+  let closed = false;
+  panel.onDidDispose(() => { closed = true; session?.cancel(); }); // never leave a process behind
+  const post = async (message: unknown) => { if (!closed) await web.postMessage(message); };
 
   async function run(mode: 'selection' | 'context') {
     if (busy || !actions.run) return;
@@ -42,21 +47,25 @@ export async function openPreview(context: vscode.ExtensionContext, snippet: Sni
     try {
       let timer: NodeJS.Timeout | undefined, latest: Update | undefined;
       // Batch updates so that noisy programs do not flood the webview.
-      const flush = () => { timer = undefined; if (latest) void web.postMessage({ type: 'live', mode, ...latest }); latest = undefined; };
+      const flush = () => { timer = undefined; if (latest) void post({ type: 'live', mode, ...latest }); latest = undefined; };
       const started = await actions.run(mode, update => { latest = update; timer ??= setTimeout(flush, 50); });
       if (!started) return;
+      // The preview may have been closed while the run was starting (approval dialog, slow start).
+      if (closed) { started.session.cancel(); started.result.catch(() => {}); return; }
       session = started.session;
-      void web.postMessage({ type: 'live', mode, full: '', visible: '', waiting: false });
+      running.add(session);
+      void post({ type: 'live', mode, full: '', visible: '', waiting: false });
       try {
         const output = await started.result;
         clearTimeout(timer);
-        await web.postMessage({ type: 'output', ...output });
+        await post({ type: 'output', ...output });
       } catch (error) {
         clearTimeout(timer);
-        await web.postMessage({ type: 'output', command: '', output: '', note: 'The program could not be started.', source: 'manual' });
+        await post({ type: 'output', command: '', output: '', note: 'The program could not be started.', source: 'manual' });
         throw error;
       }
     } finally {
+      if (session) running.delete(session);
       session = undefined; busy = false;
     }
   }
@@ -65,7 +74,7 @@ export async function openPreview(context: vscode.ExtensionContext, snippet: Sni
     try {
       if (msg.type === 'ready') {
         const { directory, documentText, documentUri, ...shared } = snippet; // paths and the rest of the file stay here
-        await web.postMessage({ ...shared, ...result, ...code, font, terminalFont, privateNames, canRun: !!actions.run, hasCell: !!actions.cellOutput, autorun: false });
+        await post({ ...shared, ...result, ...code, font, terminalFont, privateNames, canRun: !!actions.run, hasCell: !!actions.cellOutput, autorun: false });
         if (result.autorun) {
           result.autorun = false;
           await run(result.source as 'selection' | 'context');
@@ -80,11 +89,11 @@ export async function openPreview(context: vscode.ExtensionContext, snippet: Sni
         session?.cancel();
       } else if (msg.type === 'fullOutput' || msg.type === 'cellOutput') {
         const next = await (msg.type === 'cellOutput' ? actions.cellOutput?.() : actions.fullOutput());
-        if (next) await web.postMessage({ type: 'output', ...next });
+        if (next) await post({ type: 'output', ...next });
       } else if (msg.type === 'clipboard') {
         const output = (await vscode.env.clipboard.readText()).replace(/\r\n/g, '\n');
         if (!output.trim()) vscode.window.showInformationMessage('CodeShot: the clipboard has no text.');
-        else await web.postMessage({ type: 'output', command: '', output, note: '', source: 'manual' });
+        else await post({ type: 'output', command: '', output, note: '', source: 'manual' });
       } else if (msg.type === 'export') {
         if (msg.leak) {
           const choice = await vscode.window.showWarningMessage(

@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { captureSelection, Snippet, terminalOnly } from './selection';
 import { Recorder, Run, outputOf } from './terminal/recorder';
-import { openPreview, Output } from './panel';
+import { openPreview, Output, stopAll } from './panel';
 import { isFolderCommand } from './terminal/command';
 import { missingFromContext, Part, Session, startRun, supportsRun, Update } from './runner';
 import { describeRanges, parseRanges, riskyLines, toParts } from './context';
@@ -43,7 +43,7 @@ export function activate(context: vscode.ExtensionContext) {
       }
     });
 
-  context.subscriptions.push(recorder,
+  context.subscriptions.push(recorder, { dispose: stopAll },
     command('codeshot.capture', snippet => pick(recorder, snippet), false),
     command('codeshot.run', () => runCommand(recorder), false),
     command('codeshot.runSelection', async snippet => request(snippet, 'selection')),
@@ -179,7 +179,8 @@ async function pick(recorder: Recorder, snippet: Snippet): Promise<Output | unde
     ...(cellOutput(snippet.documentUri) !== undefined
       ? [{ label: '$(notebook) Use saved cell output', detail: 'Nothing is run again', action: 'cell' as const }] : []),
     ...recorded(recorder),
-    { label: '$(run) Run a command and use its full output', action: 'command' },
+    ...(vscode.workspace.isTrusted
+      ? [{ label: '$(run) Run a command and use its full output', action: 'command' as const }] : []),
     { label: '$(edit) Add output manually', action: 'manual' },
   ];
   const chosen = await vscode.window.showQuickPick(items, {

@@ -5,23 +5,39 @@
   const END = '[^\\\\/:*?"<>|\\s\',;()\\[\\]]*';
   const WIN = `(?<![A-Za-z0-9])[A-Za-z]:${SEP}(?:${DIR}${SEP})*${END}`;
   const UNC = `(?<![\\w:\\\\])\\\\\\\\${DIR}${SEP}(?:${DIR}${SEP})*${END}`;
-  const NIX = `(?<![\\w.:/\\\\-])(?:~|\\/(?:home|Users|root|tmp|var|usr|opt|etc|mnt|srv|private|Volumes|workspaces|[a-z](?=\\/Users)))\\/(?:${DIR}\\/)*${END}`;
+  const NIX = `(?<![\\w.:/\\\\-])(?:~|\\/(?:home|Users|root|tmp|var|usr|opt|etc|mnt|srv|private|Volumes|workspaces|media|[a-z](?=\\/Users)))\\/(?:${DIR}\\/)*${END}`;
   const ENV = `(?:%\\w+%|\\$env:\\w+|\\$HOME)${SEP}(?:${DIR}${SEP})*${END}`;
   const ANY = [WIN, UNC, NIX, ENV].join('|');
   const HOME = /^(?:(?:[A-Za-z]:|\/mnt\/[a-z]|\/[a-z])?[\\/]+(?:Users|home)[\\/]+[^\\/]+|~|\/root)[\\/]*$/i;
+
+  const HOMES = `(?:(?<![A-Za-z0-9])[A-Za-z]:${SEP}|(?<![\\w.])\\/mnt\\/[a-z]\\/|(?<![\\w.:\\/\\\\-])\\/)(?:Users|home|media)${SEP}`;
+  // A home folder with nothing after it. Further words count when capitalised or in a script without case.
+  const BARE_HOME = `${HOMES}[^\\\\/:*?"<>|\\s,;()']+(?: [\\p{Lu}\\p{Lo}][^\\\\/:*?"<>|\\s,;()']*)*(?=$|["'\\r\\n,;:)\\]])`;
+  const URI = `(?:file|vscode-remote|vscode-file):\\/\\/[^\\s"'<>)]+`;
+  const escapeRe = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const fromUri = uri => {
+    let path = uri.replace(/^[a-z-]+:\/\/[^/]*/i, '');
+    try { path = decodeURIComponent(path); } catch { /* keep as written */ }
+    return /^\/(?:[A-Za-z]:\/)?(?:Users|home)\/[^/]+\/?$/i.test(path) ? '~' : baseName(path);
+  };
 
   function baseName(path) {
     if (HOME.test(path)) return '~';
     return path.split(/[\\/]+/).filter(Boolean).pop() || '';
   }
 
-  /** Replaces every absolute path in free text with its last part. */
-  function maskPaths(text) {
-    return text
+  /** Replaces every absolute path in free text with its last part. names = [user, host]. */
+  function maskPaths(text, [user] = []) {
+    let out = text.replace(new RegExp(URI, 'g'), fromUri);
+    // The real user name is known, so its home folder is masked however it is written.
+    if (user) out = out.replace(new RegExp(`${HOMES}${escapeRe(user)}(?![\\w\\\\/-])`, 'giu'), '~');
+    out = out.replace(new RegExp(BARE_HOME, 'gmu'), '~');
+    return out
       .replace(new RegExp(`(["'])((?:${ANY})[^"'\\r\\n]*)\\1`, 'g'), (_, q, p) => q + baseName(p) + q)
       .replace(new RegExp(ANY, 'g'), baseName);
   }
-  const hasPaths = text => new RegExp(ANY).test(text);
+  const hasPaths = text => new RegExp(`${ANY}|${URI}`).test(text) || new RegExp(BARE_HOME, 'mu').test(text);
 
   /** Drops shell prompts (they show user, machine and folder). Program output is untouched. */
   function stripPrompts(text) {

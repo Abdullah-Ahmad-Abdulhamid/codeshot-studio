@@ -12,3 +12,4 @@ coverage/
 .vscode-test/
 __pycache__/
 *.zip
+dist/

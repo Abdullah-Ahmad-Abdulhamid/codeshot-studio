@@ -7,7 +7,7 @@ let data, leak = false, captured = '', running = false;
 function render() {
   const command = Sanitize.sanitizeCommand($('command').value, data.privateNames);
   let raw = Sanitize.stripPrompts($('output').value).replace(/\n+$/, '');
-  if ($('mask').checked) raw = Sanitize.maskIdentity(Sanitize.maskPaths(raw), data.privateNames);
+  if ($('mask').checked) raw = Sanitize.maskIdentity(Sanitize.maskPaths(raw, data.privateNames), data.privateNames);
   const hasOutput = raw.trim().length > 0;
   const origin = Output.describe(data.source, $('output').value, captured);
   // A verified run that printed nothing is shown as such; nothing is invented.
